@@ -58,11 +58,17 @@ impl ControlMessageSender {
         let mut packet_number: u8 = 0;
         loop {
             interval.tick().await;
+            // ADD LOGGING HERE: Before sending
+            // Robots/players (when to_monitor = false)
+            // Monitor applications (when to_monitor = true)
+            // println!("SENDING CONTROL MESSAGE - Packet: {}, ToMonitor: {}, League: {:?}", packet_number, self.to_monitor, self.params.competition.league);
+    
             // It would be better if the timers were updated to the current time before
             // serialization. At the moment, this is not necessary because the main thread updates
             // the state each time a (rounded) timer crosses a second boundary. However, this tight
             // coupling between the fact that timers are sent as seconds and the main logic is
             // undesirable.
+            
             let buffer: Bytes = match self.params.competition.league {
                 League::Spl => ControlMessage::new(
                     &self.game_receiver.borrow(),
@@ -79,7 +85,24 @@ impl ControlMessageSender {
                 )
                 .into(),
             };
-            let _ = self.socket.send(&buffer).await;
+            // Before sending
+            let buffer_preview: String = buffer.iter()
+                .take(16) // First 16 bytes
+                .map(|b| format!("{:02x}", b))
+                .collect::<Vec<String>>()
+                .join(" ");
+
+            println!("SENDING CONTROL MESSAGE - Packet: {}, ToMonitor: {}, League: {:?}, Buffer Preview: {}...", packet_number, self.to_monitor, self.params.competition.league, buffer_preview);
+            
+            match self.socket.send(&buffer).await {
+                Ok(bytes_sent) => {
+                    // ADD LOGGING HERE: Successful send
+                    println!("Successfully sent {} bytes", bytes_sent);                }
+                Err(e) => {
+                    // ADD LOGGING HERE: Send error
+                    eprintln!("Failed to send control message: {}", e);
+                }
+            };
             packet_number = packet_number.wrapping_add(1);
         }
     }

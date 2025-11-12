@@ -137,3 +137,8 @@
   number: 99
   fieldPlayerColors: [red, blue]
   goalkeeperColors: [black, white]
+
+- name: Starkit
+  number: 89
+  fieldPlayerColors: [red, blue]
+  goalkeeperColors: [black, white]
